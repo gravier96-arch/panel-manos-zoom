@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema Comentarios</title>
+  <style>
+    body { font-family: Arial, system-ui, sans-serif; background:#f3f3f3; padding:20px; }
+    .hidden{display:none;}
+    .panel{background:white;padding:15px;border-radius:10px;margin-bottom:20px;box-shadow:0 0 10px #ccc;}
+    .hermano{display:flex;justify-content:space-between;gap:8px;padding:6px;border-bottom:1px solid #eee;align-items:center}
+    .btn{padding:6px 10px;border:none;border-radius:5px;cursor:pointer;margin-left:5px}// PANEL GENERAL (CORREGIDO)
+if (panelGeneral) {
+  panelGeneral.innerHTML = "";
+
+  Object.keys(manos).forEach(punto => {
+
+    // Mostrar subtítulo solo si hay manos levantadas
+    if (manos[punto].length > 0) {
+      const titulo = document.createElement("h4");
+      titulo.innerText = punto.toUpperCase();
+      titulo.style.margin = "15px 0 8px 0";
+      titulo.style.color = "#222";
+      panelGeneral.appendChild(titulo);
+    }
+
+    // Mostrar hermanos del punto
+    manos[punto].forEach(nombre => {
+      const item = document.createElement("div");
+      item.className = "hermano";
+
+      item.innerHTML = `
+        <strong>${nombre}</strong>
+        <span style="color:#444">(${punto})</span>
+      `;
+
+      panelGeneral.appendChild(item);
+    });
+  });
+}
+
+    .levantar{background:#4caf50;color:white}
+    .bajar{background:#f44336;color:white}
+    .editar{background:#2196f3;color:white}
+    input[type="text"], input[type="password"], select {padding:8px;width:100%;box-sizing:border-box;margin-top:8px;border-radius:5px;border:1px solid #ccc}
+    .row{display:flex;gap:8px}
+    /* modal */
+    #modal-editar { position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center; }
+    #modal-editar.hidden { display:none; }
+    #modal-editar .modal-box { background:white;padding:20px;border-radius:10px;width:320px; }
+  </style>
+</head>
+<body>
+
+<h2>Acceso al Panel</h2>
+<div id="login-panel" class="panel">
+  <p>Seleccione su punto y escriba la contraseña:</p>
+  <select id="login-rol">
+    <option value="gloria">La Gloria</option>
+    <option value="rv">Río Viejo</option>
+    <option value="arenal">Arenal</option>
+    <option value="regidor">Regidor</option>
+    <option value="simana">Simaña</option>
+    <option value="norosi">Norosí</option>
+    <option value="general">Dirigente General</option>
+  </select>
+  <input id="login-pass" type="password" placeholder="Contraseña" />
+  <div style="margin-top:10px"><button id="btn-login" class="btn">Entrar</button></div>
+</div>
+
+<div id="app" class="hidden">
+
+  <h1>Sistema de Manos – Panel Operadores</h1>
+
+  <div id="panel-gloria" class="panel hidden">
+    <h3>La Gloria</h3>
+    <div id="lista-gloria"></div>
+    <div class="row"><input id="nuevo-gloria" type="text" placeholder="Registrar nuevo hermano" /><button data-punto="gloria" class="btn registrar-btn">Registrar</button></div>
+  </div>
+
+  <div id="panel-rv" class="panel hidden">
+    <h3>Río Viejo</h3>
+    <div id="lista-rv"></div>
+    <div class="row"><input id="nuevo-rv" type="text" placeholder="Registrar nuevo hermano" /><button data-punto="rv" class="btn registrar-btn">Registrar</button></div>
+  </div>
+
+  <div id="panel-arenal" class="panel hidden">
+    <h3>Arenal</h3>
+    <div id="lista-arenal"></div>
+    <div class="row"><input id="nuevo-arenal" type="text" placeholder="Registrar nuevo hermano" /><button data-punto="arenal" class="btn registrar-btn">Registrar</button></div>
+  </div>
+
+  <div id="panel-regidor" class="panel hidden">
+    <h3>Regidor</h3>
+    <div id="lista-regidor"></div>
+    <div class="row"><input id="nuevo-regidor" type="text" placeholder="Registrar nuevo hermano" /><button data-punto="regidor" class="btn registrar-btn">Registrar</button></div>
+  </div>
+
+  <div id="panel-simana" class="panel hidden">
+    <h3>Simaña</h3>
+    <div id="lista-simana"></div>
+    <div class="row"><input id="nuevo-simana" type="text" placeholder="Registrar nuevo hermano" /><button data-punto="simana" class="btn registrar-btn">Registrar</button></div>
+  </div>
+
+  <div id="panel-norosi" class="panel hidden">
+    <h3>Norosí</h3>
+    <div id="lista-norosi"></div>
+    <div class="row"><input id="nuevo-norosi" type="text" placeholder="Registrar nuevo hermano" /><button data-punto="norosi" class="btn registrar-btn">Registrar</button></div>
+  </div>
+
+  <h2>Panel General del Dirigente</h2>
+  <div id="panel-general" class="panel hidden"></div>
+
+</div>
+
+<!-- MODAL EDITAR -->
+<div id="modal-editar" class="hidden" aria-hidden="true">
+  <div class="modal-box">
+    <h3>Editar nombre</h3>
+    <input id="editar-input" type="text" style="width:100%;padding:8px;margin-top:10px;border:1px solid #ccc;border-radius:5px" />
+    <div style="display:flex;justify-content:flex-end;margin-top:15px;gap:8px;">
+      <button id="editar-cancelar" class="btn">Cancelar</button>
+      <button id="editar-guardar" class="btn editar">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// safeGet must be defined before any usage
+function safeGet(id){ return document.getElementById(id); }
+
+// CONTRASEÑAS POR PUNTO
+const claves = {
+  gloria: "gloria123",
+  rv: "rioviejo123",
+  arenal: "arenal123",
+  regidor: "regidor123",
+  simana: "simana123",
+  norosi: "norosi123",
+  general: "supervisor123"
+};
+
+let rolActual = null;
+
+const puntos = { gloria:[], rv:[], arenal:[], regidor:[], simana:[], norosi:[] };
+const manos  = { gloria:[], rv:[], arenal:[], regidor:[], simana:[], norosi:[] };
+
+// Modal edit state
+let editPunto = null;
+let editIndex = null;
+
+function login(){
+  const rolEl = safeGet("login-rol");
+  const passEl = safeGet("login-pass");
+  if(!rolEl || !passEl) return alert('Error: elementos de login no disponibles');
+
+  const rol = rolEl.value;
+  const pass = passEl.value;
+
+  if(pass === claves[rol]){
+    rolActual = rol;
+    const loginPanel = safeGet("login-panel");
+    const app = safeGet("app");
+    if(loginPanel) loginPanel.classList.add("hidden");
+    if(app) app.classList.remove("hidden");
+    render();
+  } else {
+    alert("Contraseña incorrecta");
+  }
+}
+
+function registrar(punto){
+  const input = safeGet(`nuevo-${punto}`);
+  if(!input) return;
+  const val = input.value.trim();
+  if(val !== "" && puntos[punto].length < 100){
+    puntos[punto].push(val);
+    input.value = "";
+    render();
+  }
+}
+
+function abrirModalEditar(punto, index){
+  if(!puntos[punto] || typeof puntos[punto][index] === 'undefined') return;
+  editPunto = punto;
+  editIndex = index;
+  const modal = safeGet("modal-editar");
+  const input = safeGet("editar-input");
+  if(!modal || !input) return;
+  input.value = puntos[punto][index];
+  modal.classList.remove("hidden");
+  modal.setAttribute('aria-hidden','false');
+  input.focus();
+}
+
+function cerrarModalEditar(){
+  const modal = safeGet("modal-editar");
+  if(modal) modal.classList.add("hidden");
+  if(modal) modal.setAttribute('aria-hidden','true');
+  editPunto = null; editIndex = null;
+}
+
+function guardarEdicion(){
+  const input = safeGet("editar-input");
+  if(!input) return;
+  const val = input.value.trim();
+  if(val !== "" && editPunto !== null && typeof editIndex === 'number'){
+    puntos[editPunto][editIndex] = val;
+    cerrarModalEditar();
+    render();
+  }
+}
+
+function toggleMano(punto, nombre){
+  if(!manos[punto]) return;
+  if(manos[punto].includes(nombre)){
+    manos[punto] = manos[punto].filter(n => n !== nombre);
+  } else {
+    manos[punto].push(nombre);
+  }
+  render();
+}
+
+function render(){
+  // Mostrar solo panel correspondiente (si el panel existe)
+  ["gloria","rv","arenal","regidor","simana","norosi"].forEach(p => {
+    const panel = safeGet(`panel-${p}`);
+    if(!panel) return;
+    if(rolActual === p || rolActual === 'general') panel.classList.remove("hidden");
+    else panel.classList.add("hidden");
+  });
+
+  // Panel general visible solo al dirigente
+  const panelGeneral = safeGet("panel-general");
+  if(panelGeneral) panelGeneral.classList.toggle("hidden", rolActual !== "general");
+
+  // Render por punto
+  Object.keys(puntos).forEach(punto => {
+    const div = safeGet(`lista-${punto}`);
+    if(!div) return;
+    div.innerHTML = "";
+
+    puntos[punto].forEach((nombre, index) => {
+      const row = document.createElement("div");
+      row.className = "hermano";
+
+      const nameSpan = document.createElement('span');
+      nameSpan.innerText = nombre;
+
+      const btnEdit = document.createElement("button");
+      btnEdit.className = "btn editar";
+      btnEdit.innerText = "Editar";
+      btnEdit.addEventListener('click', () => abrirModalEditar(punto, index));
+
+      const activo = manos[punto].includes(nombre);
+      const btnMano = document.createElement("button");
+      btnMano.className = `btn ${activo ? "bajar" : "levantar"}`;
+      btnMano.innerText = activo ? "Bajar" : "Levantar";
+      btnMano.addEventListener('click', () => toggleMano(punto, nombre));
+
+      row.appendChild(nameSpan);
+      row.appendChild(btnEdit);
+      row.appendChild(btnMano);
+      div.appendChild(row);
+    });
+  });
+
+  // PANEL GENERAL
+  if(panelGeneral){
+    panelGeneral.innerHTML = "";
+
+    Object.keys(manos).forEach(punto => {
+      manos[punto].forEach(nombre => {
+        const item = document.createElement("div");
+        item.className = "hermano";
+        item.innerHTML = `<strong>${nombre}</strong> <span style="color:#444">(${punto.toUpperCase()})</span>`;
+        panelGeneral.appendChild(item);
+      });
+    });
+  }
+}
+
+// Inicializar comportamiento cuando el DOM esté listo
+document.addEventListener('DOMContentLoaded', () => {
+  const btnLogin = safeGet('btn-login');
+  if(btnLogin) btnLogin.addEventListener('click', login);
+
+  document.querySelectorAll('.registrar-btn').forEach(btn =>{
+    const punto = btn.getAttribute('data-punto');
+    btn.addEventListener('click', () => registrar(punto));
+  });
+
+  // modal buttons
+  const btnCancelar = safeGet('editar-cancelar');
+  const btnGuardar = safeGet('editar-guardar');
+  if(btnCancelar) btnCancelar.addEventListener('click', cerrarModalEditar);
+  if(btnGuardar) btnGuardar.addEventListener('click', guardarEdicion);
+
+  // initial render - panels hidden until login
+  render();
+});
+</script>
+
+</body>
+</html>
